@@ -32,9 +32,12 @@ class Control extends Module {
   })
 
   // Lab3(Forward)
-  io.if2id_flush := false.B
-  io.id2ex_flush := false.B
-  io.pc_stall := false.B
-  io.if2id_stall := false.B
+  val loadUse = io.memory_read_enable_ex && io.rd_ex =/= 0.U &&
+    (io.rs1_id === io.rd_ex || io.rs2_id === io.rd_ex)
+  val stall = loadUse && !io.jump_flag
+  io.if2id_flush := io.jump_flag
+  io.id2ex_flush := io.jump_flag || stall
+  io.pc_stall := stall
+  io.if2id_stall := stall
   // Lab3(Forward) End
 }

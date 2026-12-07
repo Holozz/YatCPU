@@ -35,9 +35,15 @@ class Control extends Module {
   })
 
   // Lab3(Final)
-  io.if2id_flush := false.B
-  io.id2ex_flush := false.B
-  io.pc_stall := false.B
-  io.if2id_stall := false.B
+  val dependsOnEx = io.rd_ex =/= 0.U && (io.rs1_id === io.rd_ex || io.rs2_id === io.rd_ex)
+  val dependsOnMem = io.rd_mem =/= 0.U && (io.rs1_id === io.rd_mem || io.rs2_id === io.rd_mem)
+  val loadUse = io.memory_read_enable_ex && dependsOnEx
+  val branchWait = io.jump_instruction_id && (dependsOnEx || (io.memory_read_enable_mem && dependsOnMem))
+  val stall = loadUse || branchWait
+
+  io.if2id_flush := io.jump_flag && !stall
+  io.id2ex_flush := stall
+  io.pc_stall := stall
+  io.if2id_stall := stall
   // Lab3(Final) End
 }

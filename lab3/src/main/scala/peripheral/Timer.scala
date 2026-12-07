@@ -34,31 +34,24 @@ class Timer extends Module {
   io.debug_enabled := enabled
 
   //lab2(CLINTCSR)
-  val limit_bound_addr = "x0000_0004".U
-  val enabled_bound_addr = "x0000_0008".U
-  when(io.bundle.write_enable) {
-    when(io.bundle.address === limit_bound_addr) {
-      limit := io.bundle.write_data
-      // printf(cf"[Timer] writing limit with 0x${io.bundle.write_data}%x\n")
-    }
-    .elsewhen(io.bundle.address === enabled_bound_addr) {
-      enabled := io.bundle.write_data
-      // printf(cf"[Timer] writing enable with 0x${io.bundle.write_data}%x\n")
-    }
+  io.bundle.read_data := MuxLookup(io.bundle.address, 0.U)(Seq(
+    0.U -> count,
+    4.U -> limit,
+    8.U -> enabled.asUInt
+  ))
+
+  val limitReached = count >= limit
+  io.signal_interrupt := enabled && limitReached
+  when(enabled) {
+    count := Mux(limitReached, 0.U, count + 1.U)
   }
 
-
-  io.bundle.read_data := MuxCase(0.U, Array(
-    (io.bundle.address === limit_bound_addr) -> limit,
-    (io.bundle.address === enabled_bound_addr) -> enabled
-  ).toIndexedSeq)
-
-  io.signal_interrupt := count >= (limit - 1.U) && enabled
-
-  when(count >= limit) {
-    count := 0.U
-  }.otherwise {
-    count := count + 1.U
+  when(io.bundle.write_enable) {
+    switch(io.bundle.address) {
+      is(0.U) { count := io.bundle.write_data }
+      is(4.U) { limit := io.bundle.write_data }
+      is(8.U) { enabled := io.bundle.write_data(0) }
+    }
   }
   //finish the read-write for count,limit,enabled. And produce appropriate signal_interrupt
 }

@@ -34,10 +34,24 @@ class Control extends Module {
   })
 
   // Lab3(Stall)
-  io.if2id_flush := false.B
-  io.id2ex_flush := false.B
+  val hazard_flag = (io.rd_ex =/= 0.U && io.reg_write_enable_ex && (io.rd_ex === io.rs1_id || io.rd_ex === io.rs2_id)) ||
+                         (io.rd_mem =/= 0.U && io.reg_write_enable_mem && (io.rd_mem === io.rs1_id || io.rd_mem === io.rs2_id))
 
-  io.pc_stall := false.B
-  io.if2id_stall := false.B
+  when(io.jump_flag){
+    io.if2id_flush := true.B
+    io.id2ex_flush := true.B
+    io.pc_stall := false.B
+    io.if2id_stall := false.B
+  }.elsewhen(hazard_flag){
+    io.if2id_flush := false.B
+    io.id2ex_flush := true.B
+    io.pc_stall := true.B
+    io.if2id_stall := true.B
+  }.otherwise{
+    io.if2id_flush := false.B
+    io.id2ex_flush := false.B
+    io.pc_stall := false.B
+    io.if2id_stall := false.B
+  }
   // Lab3(Stall) End
 }

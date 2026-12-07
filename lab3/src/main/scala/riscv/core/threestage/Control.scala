@@ -18,5 +18,11 @@ import chisel3._
 
 class Control extends Module {
   // Lab3(ThreeStage)
+    val io = IO(new Bundle{
+      val jump_flag_from_ex = Input(Bool())
+
+      val if_jump_flag = Output(Bool())
+    })
+  io.if_jump_flag := io.jump_flag_from_ex
   // Lab3(ThreeStage) End
 }

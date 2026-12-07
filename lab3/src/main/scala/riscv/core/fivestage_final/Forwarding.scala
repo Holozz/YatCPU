@@ -41,9 +41,15 @@ class Forwarding extends Module {
   })
 
   // Lab3(Final)
-  io.reg1_forward_id := 0.U
-  io.reg2_forward_id := 0.U
-  io.reg1_forward_ex := 0.U
-  io.reg2_forward_ex := 0.U
+  def selectForwarding(rs: UInt): UInt = {
+    Mux(rs =/= 0.U && io.reg_write_enable_mem && rs === io.rd_mem, ForwardingType.ForwardFromMEM,
+      Mux(rs =/= 0.U && io.reg_write_enable_wb && rs === io.rd_wb, ForwardingType.ForwardFromWB,
+        ForwardingType.NoForward))
+  }
+
+  io.reg1_forward_ex := selectForwarding(io.rs1_ex)
+  io.reg2_forward_ex := selectForwarding(io.rs2_ex)
+  io.reg1_forward_id := selectForwarding(io.rs1_id)
+  io.reg2_forward_id := selectForwarding(io.rs2_id)
   // Lab3(Final) End
 }

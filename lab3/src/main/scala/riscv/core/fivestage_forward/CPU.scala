@@ -93,7 +93,9 @@ class CPU extends Module {
   ex.io.aluop1_source_id := id2ex.io.output_aluop1_source
   ex.io.aluop2_source_id := id2ex.io.output_aluop2_source
   ex.io.csr_read_data_id := id2ex.io.output_csr_read_data
-  ex.io.forward_from_mem := mem.io.forward_data
+  val forwardFromMem = Mux(ex2mem.io.output_regs_write_source === RegWriteSource.NextInstructionAddress,
+    ex2mem.io.output_instruction_address + 4.U, mem.io.forward_data)
+  ex.io.forward_from_mem := forwardFromMem
   ex.io.forward_from_wb := wb.io.regs_write_data
   ex.io.reg1_forward := forwarding.io.reg1_forward_ex
   ex.io.reg2_forward := forwarding.io.reg2_forward_ex

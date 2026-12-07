@@ -157,8 +157,13 @@ class InstructionDecode extends Module {
   val rs2 = io.instruction(24, 20)
 
   // Lab3(Forward) ID rs
-  io.regs_reg1_read_address := rs1
-  io.regs_reg2_read_address := rs2
+  val usesRegisterPair = opcode === InstructionTypes.RM ||
+    opcode === InstructionTypes.B || opcode === InstructionTypes.S
+  val usesRegister1 = usesRegisterPair || opcode === InstructionTypes.I ||
+    opcode === InstructionTypes.L || opcode === Instructions.jalr ||
+    (opcode === Instructions.csr && funct3 =/= 0.U && !funct3(2))
+  io.regs_reg1_read_address := Mux(usesRegister1, rs1, 0.U)
+  io.regs_reg2_read_address := Mux(usesRegisterPair, rs2, 0.U)
   // Lab3(Forward) ID rs End
   io.ex_immediate := MuxLookup(
     opcode,
@@ -197,8 +202,12 @@ class InstructionDecode extends Module {
     )
   )
   // Lab3(Forward) ID rd
-  io.ex_reg_write_enable := false.B
-  io.ex_reg_write_address := rd
+  val writesRegister = opcode === InstructionTypes.RM || opcode === InstructionTypes.I ||
+    opcode === InstructionTypes.L || opcode === Instructions.auipc || opcode === Instructions.lui ||
+    opcode === Instructions.jal || opcode === Instructions.jalr ||
+    (opcode === Instructions.csr && funct3 =/= 0.U)
+  io.ex_reg_write_enable := writesRegister
+  io.ex_reg_write_address := Mux(writesRegister, rd, 0.U)
   // Lab3(Forward) ID rd End
   io.ex_csr_address := io.instruction(31, 20)
   io.ex_csr_write_enable := (opcode === Instructions.csr) && (
