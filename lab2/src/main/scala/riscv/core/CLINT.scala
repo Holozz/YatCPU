@@ -66,24 +66,44 @@ class CLINT extends Module {
     io.instruction_address + 4.U,
   )
   //lab2(CLINTCSR)
-  /*
-  val interrupt_enable =
-
-  when(io.interrupt_flag =/= InterruptStatus.None && interrupt_enable) {
-    io.csr_bundle.mstatus_write_data :=
-    io.csr_bundle.mepc_write_data :=
-    io.csr_bundle.mcause_write_data :=
-    io.csr_bundle.direct_write_enable :=
-    io.interrupt_assert :=
-    io.interrupt_handler_address :=
+  val old = io.csr_bundle.mstatus
+  when(io.interrupt_flag =/= InterruptCode.None && interrupt_enable) {
+    io.csr_bundle.mstatus_write_data := old(31,8) ## old(3) ## old(6,4) ## 0.U(1.W) ## old(2,0)
+    io.csr_bundle.mepc_write_data := instruction_address
+    io.csr_bundle.mcause_write_data := Mux(io.interrupt_flag(0), 0x80000007L.U, 0x8000000BL.U)
+    io.csr_bundle.direct_write_enable := true.B
+    io.interrupt_assert := true.B
+    io.interrupt_handler_address := io.csr_bundle.mtvec
   }
   .elsewhen(io.instruction === InstructionsEnv.ebreak || io.instruction === InstructionsEnv.ecall) {
-    ......
+    io.csr_bundle.mstatus_write_data := old(31,8) ## old(3) ## old(6,4) ## 0.U(1.W) ## old(2,0)
+    io.csr_bundle.mepc_write_data := instruction_address
+    io.csr_bundle.mcause_write_data := Mux(
+      io.instruction === InstructionsEnv.ecall,
+      11.U,
+      3.U,
+    ).pad(32)
+    io.csr_bundle.direct_write_enable := true.B
+    io.interrupt_assert := true.B
+    io.interrupt_handler_address := io.csr_bundle.mtvec
   }
   .elsewhen(io.instruction === InstructionsRet.mret) {
-    ......
+    io.csr_bundle.mstatus_write_data := Mux(
+      old(7) === 1.U,
+      old(31 ,4) ## old(7) ## old(2,0),
+      old,
+    )
+    io.csr_bundle.mepc_write_data := io.csr_bundle.mepc
+    io.csr_bundle.mcause_write_data := io.csr_bundle.mcause
+    io.csr_bundle.direct_write_enable := true.B
+    io.interrupt_assert :=  true.B
+    io.interrupt_handler_address := io.csr_bundle.mepc
   }.otherwise {
-    ......
+    io.csr_bundle.mstatus_write_data := io.csr_bundle.mstatus
+    io.csr_bundle.mepc_write_data := io.csr_bundle.mepc
+    io.csr_bundle.mcause_write_data := io.csr_bundle.mcause
+    io.csr_bundle.direct_write_enable := false.B
+    io.interrupt_assert := false.B
+    io.interrupt_handler_address := 0.U
   }
-   */
 }

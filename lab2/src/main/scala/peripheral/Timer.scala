@@ -35,4 +35,23 @@ class Timer extends Module {
 
   //lab2(CLINTCSR)
   //finish the read-write for count,limit,enabled. And produce appropriate signal_interrupt
+  io.bundle.read_data := MuxLookup(io.bundle.address, 0.U)(Seq(
+    0.U -> count,
+    4.U -> limit,
+    8.U -> enabled.asUInt
+  ))
+
+  val limitReached = count >= limit
+  io.signal_interrupt := enabled && limitReached
+  when(enabled) {
+    count := Mux(limitReached, 0.U, count + 1.U)
+  }
+
+  when(io.bundle.write_enable) {
+    switch(io.bundle.address) {
+      is(0.U) { count := io.bundle.write_data }
+      is(4.U) { limit := io.bundle.write_data }
+      is(8.U) { enabled := io.bundle.write_data(0) }
+    }
+  }
 }

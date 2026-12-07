@@ -73,7 +73,22 @@ class Execute extends Module {
   io.if_jump_address := io.immediate + Mux(opcode === Instructions.jalr, io.reg1_data, io.instruction_address)
   io.mem_alu_result := alu.io.result
   //lab2(CLINTCSR)
-  /*
-  io.csr_reg_write_data :=
-  */
+  val uimm = io.instruction(19, 15).asUInt.pad(32)
+
+  io.csr_reg_write_data := Mux(
+    opcode === Instructions.csr,
+    MuxLookup(
+      funct3,
+      0.U,
+      IndexedSeq(
+        InstructionsTypeCSR.csrrw -> io.reg1_data,
+        InstructionsTypeCSR.csrrs -> (io.reg1_data | io.csr_reg_read_data),
+        InstructionsTypeCSR.csrrc -> (~io.reg1_data & io.csr_reg_read_data),
+        InstructionsTypeCSR.csrrwi -> uimm,
+        InstructionsTypeCSR.csrrsi -> (uimm | io.csr_reg_read_data),
+        InstructionsTypeCSR.csrrci -> (io.csr_reg_read_data & ~uimm),
+      ),
+    ),
+    0.U,
+  )
 }
