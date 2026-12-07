@@ -166,33 +166,66 @@ class AXI4LiteSlave(addrWidth: Int, dataWidth: Int) extends Module {
   io.channels.write_response_channel.BRESP := BRESP
 
   // lab4(bus): slave
-
   switch(state) {
-    is (AXI4LiteStates.Idle) {
-      
+    is(AXI4LiteStates.Idle) {
+      when(io.channels.read_address_channel.ARVALID) {
+        ARREADY := true.B
+        state := AXI4LiteStates.ReadAddr
+      }.elsewhen(io.channels.write_address_channel.AWVALID) {
+        AWREADY := true.B
+        state := AXI4LiteStates.WriteAddr
+      }
     }
 
-    is (AXI4LiteStates.ReadAddr) {
-      
+    is(AXI4LiteStates.ReadAddr) {
+      when(ARREADY && io.channels.read_address_channel.ARVALID) {
+        addr := io.channels.read_address_channel.ARADDR
+        ARREADY := false.B
+        read := true.B
+        state := AXI4LiteStates.ReadData
+      }
     }
 
-    is (AXI4LiteStates.ReadData) {  
-      
+    is(AXI4LiteStates.ReadData) {
+      read := false.B
+      when(!RVALID && io.bundle.read_valid) {
+        read_data := io.bundle.read_data
+        RVALID := true.B
+      }
+      when(RVALID && io.channels.read_data_channel.RREADY) {
+        RVALID := false.B
+        state := AXI4LiteStates.Idle
+      }
     }
 
-    is (AXI4LiteStates.WriteAddr) {
-      
+    is(AXI4LiteStates.WriteAddr) {
+      when(AWREADY && io.channels.write_address_channel.AWVALID) {
+        addr := io.channels.write_address_channel.AWADDR
+        AWREADY := false.B
+        WREADY := true.B
+        state := AXI4LiteStates.WriteData
+      }
     }
 
-    is (AXI4LiteStates.WriteData) {
-      
+    is(AXI4LiteStates.WriteData) {
+      when(WREADY && io.channels.write_data_channel.WVALID) {
+        write_data := io.channels.write_data_channel.WDATA
+        write_strobe := VecInit(io.channels.write_data_channel.WSTRB.asBools)
+        WREADY := false.B
+        write := true.B
+        BVALID := true.B
+        state := AXI4LiteStates.WriteResp
+      }
     }
 
-    is (AXI4LiteStates.WriteResp) {
-      
+    is(AXI4LiteStates.WriteResp) {
+      when(BVALID && io.channels.write_response_channel.BREADY) {
+        write := false.B
+        BVALID := false.B
+        state := AXI4LiteStates.Idle
+      }
     }
   }
-
   // lab4(bus): slave End
 }
 
@@ -241,32 +274,63 @@ class AXI4LiteMaster(addrWidth: Int, dataWidth: Int) extends Module {
   
 
   // lab4(bus): master
+  read_valid := false.B
+  write_valid := false.B
   switch(state) {
-    is (AXI4LiteStates.Idle) {
-      
+    is(AXI4LiteStates.Idle) {
+      when(io.bundle.write) {
+        addr := io.bundle.address
+        write_data := io.bundle.write_data
+        write_strobe := io.bundle.write_strobe
+        AWVALID := true.B
+        state := AXI4LiteStates.WriteAddr
+      }.elsewhen(io.bundle.read) {
+        addr := io.bundle.address
+        ARVALID := true.B
+        state := AXI4LiteStates.ReadAddr
+      }
     }
 
-    is (AXI4LiteStates.ReadAddr) {
-      
+    is(AXI4LiteStates.ReadAddr) {
+      when(ARVALID && io.channels.read_address_channel.ARREADY) {
+        ARVALID := false.B
+        RREADY := true.B
+        state := AXI4LiteStates.ReadData
+      }
     }
 
-    is (AXI4LiteStates.ReadData) {
-      
+    is(AXI4LiteStates.ReadData) {
+      when(RREADY && io.channels.read_data_channel.RVALID) {
+        read_data := io.channels.read_data_channel.RDATA
+        read_valid := true.B
+        RREADY := false.B
+        state := AXI4LiteStates.Idle
+      }
     }
 
-    is (AXI4LiteStates.WriteAddr) {
-      
+    is(AXI4LiteStates.WriteAddr) {
+      when(AWVALID && io.channels.write_address_channel.AWREADY) {
+        AWVALID := false.B
+        WVALID := true.B
+        state := AXI4LiteStates.WriteData
+      }
     }
 
-    is (AXI4LiteStates.WriteData) {
-      
+    is(AXI4LiteStates.WriteData) {
+      when(WVALID && io.channels.write_data_channel.WREADY) {
+        WVALID := false.B
+        BREADY := true.B
+        state := AXI4LiteStates.WriteResp
+      }
     }
 
-    is (AXI4LiteStates.WriteResp) {
-      
+    is(AXI4LiteStates.WriteResp) {
+      when(BREADY && io.channels.write_response_channel.BVALID) {
+        BREADY := false.B
+        write_valid := true.B
+        state := AXI4LiteStates.Idle
+      }
     }
-
-    
   }
   // lab4(bus): master End
 }
